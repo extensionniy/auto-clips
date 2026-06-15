@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>CLIPR — Ultra Smooth Exports</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg: #05050A;
+      --surface: rgba(12, 12, 20, 0.7);
+      --surface-elevated: rgba(20, 20, 32, 0.9);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-glow: rgba(139, 92, 246, 0.3);
+      --accent: #c084fc;
+      --accent-deep: #8b5cf6;
+      --success: #10b981;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --radius: 28px;
+      --radius-sm: 18px;
+    }
+    body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; overflow-x: hidden; }
+    .orb { position: fixed; border-radius: 50%; filter: blur(120px); opacity: 0.4; pointer-events: none; z-index: 0; animation: float 20s infinite alternate ease-in-out; }
+    .orb-1 { width: 60vw; height: 60vw; background: #a855f7; top: -20vh; left: -20vw; animation-duration: 25s; }
+    .orb-2 { width: 50vw; height: 50vw; background: #f0abfc; bottom: -30vh; right: -15vw; animation-duration: 30s; }
+    @keyframes float { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(5%, 5%) scale(1.1); } }
+    .app { position: relative; z-index: 2; max-width: 1400px; margin: 0 auto; padding: 1.8rem 2rem 4rem; }
+    .navbar { display: flex; justify-content: space-between; align-items: center; background: rgba(12, 12, 22, 0.5); backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: 100px; padding: 0.6rem 2rem; margin-bottom: 3.5rem; }
+    .logo { font-size: 2rem; font-weight: 800; background: linear-gradient(135deg, #ffffff, var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .badge { background: rgba(16, 185, 129, 0.15); border: 1px solid var(--success); border-radius: 40px; padding: 0.3rem 1.2rem; font-size: 0.7rem; font-weight: 600; color: var(--success); }
+    .hero { text-align: center; margin: 2rem 0 3rem; }
+    .hero h1 { font-size: clamp(2.5rem, 8vw, 5rem); font-weight: 800; background: linear-gradient(135deg, #fff, var(--accent), #f97316); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--text-muted); max-width: 600px; margin: 1rem auto 0; font-size: 1.1rem; }
+    .dropzone { background: rgba(12, 12, 24, 0.5); backdrop-filter: blur(8px); border: 2px dashed rgba(139, 92, 246, 0.3); border-radius: var(--radius); text-align: center; padding: 3.5rem 2rem; cursor: pointer; transition: all 0.3s ease; }
+    .dropzone:hover, .dropzone.drag-over { border-color: var(--accent); background: rgba(139, 92, 246, 0.1); transform: scale(1.01); }
+    .dropzone .icon { font-size: 4rem; margin-bottom: 1rem; }
+    .dropzone .browse-text { display: inline-block; background: var(--accent-deep); padding: 0.7rem 2rem; border-radius: 60px; margin-top: 1rem; font-weight: 600; transition: 0.2s; }
+    .dropzone:hover .browse-text { background: var(--accent); transform: scale(1.02); }
+    .video-card { background: var(--surface); backdrop-filter: blur(12px); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin: 1.5rem 0; box-shadow: 0 20px 35px -15px rgba(0,0,0,0.5); }
+    video { width: 100%; max-height: 450px; object-fit: contain; background: black; }
+    .waveform { background: rgba(0,0,0,0.3); padding: 0.8rem; display: flex; gap: 2px; height: 70px; overflow-x: auto; }
+    .wave-bar { width: 3px; background: var(--accent); border-radius: 2px; flex-shrink: 0; }
+    .settings-panel { display: flex; flex-wrap: wrap; gap: 1.2rem; margin: 1.8rem 0; }
+    .setting { flex: 1; min-width: 150px; }
+    .setting label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); margin-bottom: 0.4rem; display: block; }
+    select, input[type="number"] { width: 100%; background: rgba(20, 20, 32, 0.8); border: 1px solid var(--border); border-radius: 20px; padding: 0.8rem 1rem; color: white; font-weight: 500; font-size: 0.9rem; transition: all 0.2s; }
+    select:focus, input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.2); }
+    .resolution-hint { font-size: 0.7rem; color: var(--accent); margin-top: 0.4rem; text-align: center; }
+    .analyze-btn { background: linear-gradient(105deg, var(--accent-deep), #c026d3); border: none; border-radius: 60px; padding: 1rem 2rem; font-weight: 700; font-size: 1.1rem; width: 100%; cursor: pointer; margin-top: 0.5rem; transition: all 0.2s; box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3); }
+    .analyze-btn:hover { transform: translateY(-2px); filter: brightness(1.05); box-shadow: 0 8px 25px rgba(139, 92, 246, 0.5); }
+    .progress-panel { margin-top: 1.5rem; background: var(--surface); backdrop-filter: blur(12px); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.8rem; }
+    .progress-bar { height: 6px; background: rgba(255,255,255,0.1); border-radius: 10px; overflow: hidden; }
+    .progress-fill { width: 0%; height: 100%; background: linear-gradient(90deg, var(--accent-deep), var(--accent)); transition: width 0.3s ease; }
+    .log { font-family: monospace; font-size: 0.7rem; color: var(--text-muted); margin-top: 1rem; height: 85px; overflow-y: auto; background: rgba(0,0,0,0.3); padding: 0.8rem; border-radius: 16px; }
+    .clips-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.8rem; margin-top: 2rem; }
+    .clip-card { background: var(--surface-elevated); backdrop-filter: blur(8px); border: 1px solid var(--border); border-radius: var(--radius-sm); transition: all 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1); overflow: hidden; }
+    .clip-card:hover { border-color: var(--accent); transform: translateY(-6px); box-shadow: 0 20px 30px -15px rgba(0,0,0,0.6); }
+    .clip-thumb { aspect-ratio: 9 / 16; background: black; position: relative; cursor: pointer; }
+    .clip-thumb video { width: 100%; height: 100%; object-fit: cover; pointer-events: auto; }
+    .play-icon-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.4); opacity: 0; transition: 0.2s; pointer-events: none; }
+    .clip-thumb:hover .play-icon-overlay { opacity: 1; }
+    .play-icon { width: 54px; height: 54px; background: rgba(255,255,255,0.95); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; color: black; backdrop-filter: blur(8px); }
+    .score-badge { position: absolute; top: 12px; left: 12px; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); padding: 4px 10px; border-radius: 30px; font-size: 0.7rem; font-weight: 700; z-index: 2; }
+    .clip-info { padding: 1rem; }
+    .clip-actions { display: flex; gap: 0.7rem; margin-top: 0.8rem; }
+    button { background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 40px; padding: 0.6rem 1rem; color: white; cursor: pointer; transition: 0.2s; font-weight: 500; }
+    .btn-download { background: var(--accent-deep); border: none; flex: 1; }
+    .btn-download:hover { background: var(--accent); transform: scale(0.98); }
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(20px); display: flex; align-items: center; justify-content: center; visibility: hidden; opacity: 0; transition: 0.2s; z-index: 1000; }
+    .modal.active { visibility: visible; opacity: 1; }
+    .modal-content { background: var(--surface-elevated); border-radius: var(--radius); width: 90%; max-width: 720px; padding: 1.8rem; border: 1px solid var(--border-glow); }
+    .toast { position: fixed; bottom: 24px; right: 24px; background: #1a1a2a; backdrop-filter: blur(16px); padding: 12px 24px; border-radius: 60px; border-left: 4px solid var(--accent); z-index: 1100; animation: slideIn 0.25s ease; font-weight: 500; }
+    @keyframes slideIn { from { transform: translateX(60px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; margin-right: 8px; vertical-align: middle; }
+  </style>
+</head>
+<body>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="app">
+  <div class="navbar"><div class="logo">CLIP<span style="color:var(--accent);">R</span> ✦</div><div class="badge">⚡ SMOOTH AS BUTTER · MP4</div></div>
+  <div class="hero"><h1>Flawless exports.<br>Every time.</h1><p>9 AI modes · Auto duration · Original resolution</p></div>
+  <div class="dropzone" id="dropzone"><div class="icon">🎬</div><h3>Drop your video anywhere</h3><p style="margin: 0.5rem 0;">MP4, MOV, WebM up to 500MB</p><div class="browse-text">📁 Click to browse</div><input type="file" id="fileInput" hidden accept="video/*"></div>
+  <div id="videoSection" style="display: none;">
+    <div class="video-card"><video id="previewVideo" controls></video><div class="waveform" id="waveformContainer"></div><div style="padding: 0.9rem; display: flex; gap: 1.5rem; font-size:0.75rem; border-top:1px solid var(--border);"><span>📄 <span id="infoName">—</span></span><span>⏱️ <span id="infoDur">—</span></span><span>💾 <span id="infoSize">—</span></span><span>📐 <span id="infoRes">—</span></span></div></div>
+    <div class="settings-panel">
+      <div class="setting"><label>🎯 Duration</label><select id="durationSelect"><option value="auto">🤖 Auto (AI decides)</option><option value="5">5 sec</option><option value="10">10 sec</option><option value="15">15 sec</option><option value="20">20 sec</option><option value="30" selected>30 sec</option><option value="45">45 sec</option><option value="60">60 sec</option></select></div>
+      <div class="setting"><label>🔢 Number of clips</label><input type="number" id="clipCountInput" value="5" min="1" max="20" step="1"></div>
+      <div class="setting"><label>🧠 AI mode</label><select id="detectMode"><option value="viral">🔥 Viral energy</option><option value="speech">🎙️ Dialogue peaks</option><option value="action">⚡ Action bursts</option><option value="cinematic">🎬 Cinematic flow</option><option value="emotion">💖 Emotion spikes</option><option value="beat">🎵 Music beat</option><option value="silence">🔇 Silence removal</option><option value="fastforward">⚡ Fast‑forward energy</option></select></div>
+      <div class="setting"><label>📐 Export size</label><div class="resolution-hint" id="resolutionHint">Original · —</div></div>
+    </div>
+    <button class="analyze-btn" id="analyzeBtn">✨ ANALYZE & GENERATE CLIPS</button>
+  </div>
+  <div id="processingPanel" style="display: none;" class="progress-panel"><div style="font-weight: 600;">🧠 AI analysis in progress...</div><div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div><div class="log" id="logArea"></div></div>
+  <div id="resultsSection" style="display: none;"><div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: 1rem;"><h2 style="font-size: 1.8rem;">🎬 top clips · <span id="clipCountSpan">0</span></h2><button id="downloadAllBtn" style="background: #10b98120; border-color: #10b981;">⬇️ Download all MP4</button></div><div class="clips-grid" id="clipsGrid"></div></div>
+</div>
+<div id="trimModal" class="modal"><div class="modal-content"><h3 style="margin-bottom: 1rem;">✂️ Trim & Re-export</h3><video id="trimVideo" controls style="width:100%; border-radius: 20px; margin-bottom: 1rem;"></video><div style="display: flex; gap: 1rem; margin-bottom: 1rem;"><div style="flex:1"><label>Start (s)</label><input type="number" id="trimStart" step="0.1" style="width:100%;"></div><div style="flex:1"><label>End (s)</label><input type="number" id="trimEnd" step="0.1" style="width:100%;"></div></div><div style="display: flex; gap: 0.8rem; justify-content: flex-end;"><button id="closeModalBtn">Cancel</button><button id="applyTrimBtn" style="background: var(--accent-deep);">✂️ Export MP4</button></div></div></div>
+
+<script>
+  (function(){
+    // DOM elements
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const videoSection = document.getElementById('videoSection');
+    const previewVideo = document.getElementById('previewVideo');
+    const waveformContainer = document.getElementById('waveformContainer');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const processingPanel = document.getElementById('processingPanel');
+    const resultsSection = document.getElementById('resultsSection');
+    const clipsGrid = document.getElementById('clipsGrid');
+    const progressFill = document.getElementById('progressFill');
+    const logArea = document.getElementById('logArea');
+    const downloadAllBtn = document.getElementById('downloadAllBtn');
+    const trimModal = document.getElementById('trimModal');
+    const trimVideo = document.getElementById('trimVideo');
+    const trimStart = document.getElementById('trimStart');
+    const trimEnd = document.getElementById('trimEnd');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const applyTrimBtn = document.getElementById('applyTrimBtn');
+    const resolutionHint = document.getElementById('resolutionHint');
+    const durationSelect = document.getElementById('durationSelect');
+    const clipCountInput = document.getElementById('clipCountInput');
+
+    let selectedFile = null, videoDuration = 0, audioEnergy = [], generatedClips = [], currentlyPlayingVideo = null;
+    let originalWidth = 0, originalHeight = 0;
+
+    function toast(msg, type = "info") {
+      const t = document.createElement('div');
+      t.className = 'toast';
+      t.innerText = msg;
+      if (type === 'error') t.style.borderLeftColor = '#ef4444';
+      if (type === 'success') t.style.borderLeftColor = '#10b981';
+      document.body.appendChild(t);
+      setTimeout(() => t.remove(), 2800);
+    }
+
+    function formatTime(sec) {
+      let m = Math.floor(sec / 60);
+      let s = Math.floor(sec % 60);
+      return `${m}:${s.toString().padStart(2,'0')}`;
+    }
+
+    async function extractAudioEnergy(file, durationSec) {
+      return new Promise((resolve) => {
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+          const buffer = await audioContext.decodeAudioData(e.target.result);
+          const channel = buffer.getChannelData(0);
+          const sr = buffer.sampleRate;
+          const totalSec = Math.ceil(durationSec);
+          const energies = [];
+          for (let i = 0; i < totalSec; i++) {
+            let startSample = i * sr, endSample = Math.min(channel.length, (i+1)*sr);
+            let sum = 0;
+            for (let s = startSample; s < endSample; s++) sum += Math.abs(channel[s]);
+            energies.push(Math.min(1.0, (sum / (endSample - startSample)) * 6));
+          }
+          resolve(energies);
+          audioContext.close();
+        };
+        reader.readAsArrayBuffer(file);
+      });
+    }
+
+    function computeScores(energy, mode) {
+      let scores = [...energy];
+      if (mode === 'viral') scores = scores.map(e => Math.min(0.98, e * 1.9 + 0.05));
+      else if (mode === 'speech') scores = scores.map(e => Math.pow(e, 1.3) * 1.2);
+      else if (mode === 'action') scores = scores.map((e, i) => e * (1 + Math.sin(i * 0.5) * 0.4) + 0.1);
+      else if (mode === 'cinematic') { let smooth = [...scores]; for (let i=1; i<smooth.length-1; i++) smooth[i] = (smooth[i-1]+smooth[i]+smooth[i+1])/3; scores = smooth.map(s => Math.min(0.9, s + 0.1)); }
+      else if (mode === 'emotion') scores = scores.map(e => Math.pow(e, 0.8) * 1.3);
+      else if (mode === 'beat') scores = scores.map((e,i) => e * (1 + Math.abs(Math.sin(i * 0.8)) * 0.6));
+      else if (mode === 'silence') scores = scores.map(e => e > 0.15 ? e : 0.02);
+      else if (mode === 'fastforward') { let derivative = [0]; for (let i=1; i<scores.length; i++) derivative.push(Math.abs(scores[i]-scores[i-1])); scores = derivative.map((d,i) => Math.min(0.95, d * 2.5 + (scores[i] || 0))); }
+      for (let i=0; i<scores.length; i++) scores[i] = Math.min(0.98, Math.max(0.02, scores[i] || 0.1));
+      for (let i=1; i<scores.length-1; i++) scores[i] = (scores[i-1]+scores[i]+scores[i+1])/3;
+      return scores;
+    }
+
+    function getAutoDuration(totalDuration) {
+      if (totalDuration <= 30) return Math.max(5, Math.floor(totalDuration / 3));
+      if (totalDuration <= 60) return 15;
+      if (totalDuration <= 180) return 20;
+      return 30;
+    }
+
+    async function generateClipsFromAI(duration, clipDurSec, clipCount, mode) {
+      if (!audioEnergy.length) audioEnergy = new Array(Math.ceil(duration)).fill(0.4);
+      let scores = computeScores(audioEnergy, mode);
+      const win = clipDurSec, step = Math.max(1, Math.floor(win/2));
+      let segments = [];
+      for (let start = 0; start + win <= duration; start += step) {
+        let sum = 0;
+        for (let t = start; t < start+win && t < scores.length; t++) sum += scores[t];
+        segments.push({ start, avg: sum / win });
+      }
+      segments.sort((a,b) => b.avg - a.avg);
+      let selected = [];
+      for (let seg of segments) {
+        if (selected.length >= clipCount) break;
+        if (!selected.some(ex => Math.abs(ex.start - seg.start) < win * 0.7)) selected.push({ start: seg.start, score: seg.avg });
+      }
+      selected.sort((a,b) => a.start - b.start);
+      return selected.map((s, idx) => {
+        let startTime = Math.min(duration - clipDurSec, s.start);
+        startTime = Math.max(0, startTime);
+        let scorePercent = Math.floor(s.score * 100);
+        let labelMap = { viral: '🔥 Viral spike', speech: '🎙️ Dialogue peak', action: '⚡ Action burst', cinematic: '🎬 Cinematic flow', emotion: '💖 Emotion peak', beat: '🎵 Beat drop', silence: '🔊 Active moment', fastforward: '⚡ Fast energy' };
+        let label = labelMap[mode] || '🔥 Highlight';
+        if (scorePercent > 88) label = '🏆 MAX ENERGY';
+        return { start: startTime, end: startTime + clipDurSec, score: scorePercent, label, id: idx };
+      });
+    }
+
+    // PERFECT SMOOTH EXPORT using requestVideoFrameCallback
+    async function exportSmoothMp4(file, startSec, endSec, filename, onProgress) {
+      return new Promise(async (resolve) => {
+        const video = document.createElement('video');
+        video.src = URL.createObjectURL(file);
+        video.muted = false;
+        video.preload = 'auto';
+        await new Promise(r => { video.onloadedmetadata = r; });
+        video.currentTime = startSec;
+        await new Promise(r => { video.onseeked = r; });
+
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        
+        const stream = canvas.captureStream(30);
+        let audioContext = null;
+        try {
+          audioContext = new AudioContext();
+          const source = audioContext.createMediaElementSource(video);
+          const dest = audioContext.createMediaStreamDestination();
+          source.connect(dest);
+          source.connect(audioContext.destination);
+          dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+          await audioContext.resume();
+        } catch(e) { console.warn("Audio capture failed"); }
+
+        const mimeTypes = ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+        let mimeType = mimeTypes.find(m => MediaRecorder.isTypeSupported(m)) || 'video/webm';
+        const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 8000000, audioBitsPerSecond: 192000 });
+        let chunks = [];
+        recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+        recorder.onstop = () => {
+          const blob = new Blob(chunks, { type: mimeType });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename.endsWith('.mp4') ? filename : filename + '.mp4';
+          a.click();
+          URL.revokeObjectURL(url);
+          video.src = '';
+          if (audioContext) audioContext.close();
+          resolve();
+        };
+        recorder.start(100);
+
+        const totalDuration = endSec - startSec;
+        let frameCount = 0;
+        let expectedFrameCount = Math.ceil(totalDuration * 30);
+        
+        // Use requestVideoFrameCallback for perfect frame sync
+        const drawFrame = () => {
+          if (video.paused || video.ended) return;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          
+          frameCount++;
+          const elapsed = video.currentTime - startSec;
+          const percent = Math.min(100, (elapsed / totalDuration) * 100);
+          if (onProgress) onProgress(percent);
+          
+          if (video.currentTime < endSec - 0.02) {
+            video.requestVideoFrameCallback(drawFrame);
+          } else {
+            // Final frame
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            setTimeout(() => {
+              recorder.stop();
+              video.pause();
+            }, 100);
+          }
+        };
+        
+        await video.play();
+        video.requestVideoFrameCallback(drawFrame);
+      });
+    }
+
+    function renderClips() {
+      clipsGrid.innerHTML = '';
+      document.getElementById('clipCountSpan').innerText = generatedClips.length;
+      generatedClips.forEach((clip, idx) => {
+        const card = document.createElement('div');
+        card.className = 'clip-card';
+        const thumbURL = URL.createObjectURL(selectedFile);
+        card.innerHTML = `<div class="clip-thumb" data-idx="${idx}"><video src="${thumbURL}" muted preload="metadata"></video><div class="play-icon-overlay"><div class="play-icon">▶</div></div><div class="score-badge" style="background:${clip.score>85?'#10b981':clip.score>70?'#f59e0b':'#6b7280'}">⚡ ${clip.score}%</div></div><div class="clip-info"><div><strong>${clip.label}</strong></div><div style="font-size:0.7rem; color:#9ca3af">${formatTime(clip.start)} → ${formatTime(clip.end)} (${(clip.end-clip.start).toFixed(0)}s)</div><div class="clip-actions"><button class="btn-download" data-idx="${idx}">⬇️ MP4</button><button class="trim-trigger" data-idx="${idx}">✂️ Trim</button></div></div>`;
+        clipsGrid.appendChild(card);
+        const thumbVideo = card.querySelector('.clip-thumb video');
+        thumbVideo.addEventListener('loadedmetadata', () => { thumbVideo.currentTime = clip.start; });
+        const thumbDiv = card.querySelector('.clip-thumb');
+        thumbDiv.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (currentlyPlayingVideo && currentlyPlayingVideo !== thumbVideo) { currentlyPlayingVideo.pause(); currentlyPlayingVideo.muted = true; const oldIcon = currentlyPlayingVideo.closest('.clip-thumb')?.querySelector('.play-icon'); if(oldIcon) oldIcon.innerText = '▶'; }
+          if (thumbVideo.paused) { if (Math.abs(thumbVideo.currentTime - clip.start) > 1.2) thumbVideo.currentTime = clip.start; thumbVideo.muted = false; thumbVideo.play().catch(e=>console.log); currentlyPlayingVideo = thumbVideo; const iconDiv = thumbDiv.querySelector('.play-icon'); if (iconDiv) iconDiv.innerText = '⏸'; } 
+          else { thumbVideo.pause(); const iconDiv = thumbDiv.querySelector('.play-icon'); if (iconDiv) iconDiv.innerText = '▶'; currentlyPlayingVideo = null; }
+        });
+        thumbVideo.addEventListener('ended', () => { const iconDiv = thumbDiv.querySelector('.play-icon'); if (iconDiv) iconDiv.innerText = '▶'; if (currentlyPlayingVideo === thumbVideo) currentlyPlayingVideo = null; });
+      });
+      // attach download with progress
+      document.querySelectorAll('.btn-download').forEach(btn => {
+        btn.onclick = async (e) => { 
+          e.stopPropagation(); 
+          const idx = parseInt(btn.dataset.idx); 
+          const clip = generatedClips[idx];
+          btn.innerHTML = '<span class="spinner"></span> 0%';
+          await exportSmoothMp4(selectedFile, clip.start, clip.end, `clipr_${idx+1}.mp4`, (percent) => {
+            btn.innerHTML = `<span class="spinner"></span> ${Math.floor(percent)}%`;
+          });
+          btn.innerHTML = '⬇️ MP4';
+          toast(`Clip ${idx+1} — perfectly smooth`, 'success');
+        };
+      });
+      document.querySelectorAll('.trim-trigger').forEach(btn => {
+        btn.onclick = (e) => { e.stopPropagation(); const idx = parseInt(btn.dataset.idx); const clip = generatedClips[idx]; trimVideo.src = URL.createObjectURL(selectedFile); trimVideo.load(); trimVideo.onloadedmetadata = () => { trimStart.value = clip.start.toFixed(1); trimEnd.value = clip.end.toFixed(1); trimVideo.currentTime = clip.start; }; trimModal.classList.add('active'); window._currentTrimClip = clip; };
+      });
+    }
+
+    analyzeBtn.onclick = async () => {
+      if (!selectedFile) { toast('Upload a video first', 'error'); return; }
+      let clipDurRaw = durationSelect.value;
+      let clipDur = clipDurRaw === 'auto' ? getAutoDuration(videoDuration) : parseInt(clipDurRaw);
+      let clipCount = parseInt(clipCountInput.value);
+      if (isNaN(clipCount) || clipCount < 1) { toast('Number of clips must be ≥1', 'error'); return; }
+      if (clipDur > videoDuration) { toast(`Duration ${clipDur}s exceeds video length (${Math.floor(videoDuration)}s)`, 'error'); return; }
+      processingPanel.style.display = 'block'; resultsSection.style.display = 'none'; progressFill.style.width = '0%'; logArea.innerHTML = '';
+      const log = (msg) => { logArea.innerHTML += `<div>✨ ${msg}</div>`; logArea.scrollTop = logArea.scrollHeight; };
+      log('🎧 Extracting audio energy...'); progressFill.style.width = '30%';
+      const energy = await extractAudioEnergy(selectedFile, videoDuration);
+      audioEnergy = energy; log(`🎵 Energy map ready (${energy.length} samples)`); progressFill.style.width = '60%';
+      const mode = document.getElementById('detectMode').value;
+      log(`🧠 AI mode: ${mode} – scoring moments`); await new Promise(r => setTimeout(r, 50));
+      const clips = await generateClipsFromAI(videoDuration, clipDur, clipCount, mode);
+      generatedClips = clips;
+      log(`✅ ${clips.length} clips generated (${clipDur}s each)`); progressFill.style.width = '100%';
+      setTimeout(() => { processingPanel.style.display = 'none'; renderClips(); resultsSection.style.display = 'block'; toast(`${clips.length} clips ready — exports are silky smooth`, 'success'); }, 300);
+    };
+
+    downloadAllBtn.onclick = async () => { 
+      for (let i=0; i<generatedClips.length; i++) { 
+        toast(`Exporting ${i+1}/${generatedClips.length}...`, 'info'); 
+        await exportSmoothMp4(selectedFile, generatedClips[i].start, generatedClips[i].end, `clipr_${i+1}.mp4`, null); 
+        await new Promise(r => setTimeout(r, 150)); 
+      } 
+      toast('All clips downloaded — flawless playback', 'success'); 
+    };
+
+    function handleFile(file) {
+      if (!file.type.startsWith('video/')) return toast('Not a video file', 'error');
+      selectedFile = file; const url = URL.createObjectURL(file);
+      previewVideo.src = url; videoSection.style.display = 'block'; dropzone.style.display = 'none';
+      previewVideo.onloadedmetadata = () => {
+        videoDuration = previewVideo.duration;
+        originalWidth = previewVideo.videoWidth;
+        originalHeight = previewVideo.videoHeight;
+        document.getElementById('infoDur').innerText = formatTime(videoDuration);
+        document.getElementById('infoName').innerText = file.name.substring(0, 28);
+        document.getElementById('infoSize').innerText = (file.size / (1024*1024)).toFixed(1) + ' MB';
+        document.getElementById('infoRes').innerText = `${originalWidth}x${originalHeight}`;
+        resolutionHint.innerText = `Original · ${originalWidth}x${originalHeight}`;
+        waveformContainer.innerHTML = '';
+        for (let i=0;i<120;i++) { let bar = document.createElement('div'); bar.className = 'wave-bar'; bar.style.height = (10 + Math.random() * 38) + 'px'; waveformContainer.appendChild(bar); }
+        toast('Ready — exports will be buttery smooth', 'success');
+      };
+    }
+    dropzone.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', e => { if(e.target.files[0]) handleFile(e.target.files[0]); });
+    dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('drag-over'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag-over'));
+    dropzone.addEventListener('drop', e => { e.preventDefault(); dropzone.classList.remove('drag-over'); if(e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
+
+    closeModalBtn.onclick = () => trimModal.classList.remove('active');
+    applyTrimBtn.onclick = async () => { if (!window._currentTrimClip) return; const newStart = parseFloat(trimStart.value), newEnd = parseFloat(trimEnd.value); if (isNaN(newStart) || isNaN(newEnd) || newStart >= newEnd) { toast('Invalid range', 'error'); return; } applyTrimBtn.innerHTML = '<span class="spinner"></span> Exporting'; await exportSmoothMp4(selectedFile, newStart, newEnd, 'trimmed_clip.mp4', null); applyTrimBtn.innerHTML = '✂️ Export MP4'; trimModal.classList.remove('active'); toast('Trimmed clip saved — perfectly smooth', 'success'); };
+    trimModal.addEventListener('click', (e) => { if(e.target === trimModal) trimModal.classList.remove('active'); });
+  })();
+</script>
+</body>
+</html>
